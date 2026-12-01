@@ -49,7 +49,7 @@ header p{margin:.15rem 0 0;font-size:.95rem}header p:empty{display:none}
 .inside{position:absolute;inset:0;background:#fffaf0;box-shadow:inset 0 0 14px rgba(0,0,0,.2);overflow:hidden;padding:6px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;font-size:15px;line-height:1.3}
 .inside p{margin:0;white-space:pre-line;flex:none;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .inside p:only-child{-webkit-line-clamp:9;margin:auto;font-size:16px}
-.inside img,.inside video{width:100%;flex:1 1 0;min-height:0;object-fit:cover;border-radius:6px}
+.inside img{width:100%;flex:1 1 0;min-height:0;object-fit:cover;border-radius:6px}
 .case.open .inside>*{pointer-events:none}
 
 .volet{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.5,0,.2,1)}
@@ -83,7 +83,7 @@ header p{margin:.15rem 0 0;font-size:.95rem}header p:empty{display:none}
 
 .open .num{opacity:0;scale:.5}
 
-/* Fenêtre de zoom : photo/vidéo en haut, texte dessous, adaptée à tous les écrans */
+/* Fenêtre de zoom : photo en haut, texte dessous, adaptée à tous les écrans */
 #zoom{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:max(12px,2.5vmin);background:rgba(70,15,35,.55);backdrop-filter:blur(3px)}
 #zoom.on{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .zbox{position:relative;width:min(960px,100%);height:min(94dvh,100%);padding:clamp(8px,1.6vmin,14px);border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:zin .3s}
@@ -93,7 +93,6 @@ header p{margin:.15rem 0 0;font-size:.95rem}header p:empty{display:none}
 .zmedia>*{margin:auto;max-width:100%;max-height:100%;min-height:0;border-radius:6px}
 .zmedia img{object-fit:contain;cursor:zoom-in}
 .zmedia img.z{max-width:none;max-height:none;width:220%;cursor:zoom-out}
-.zmedia video{width:100%}
 .ztxt{flex:0 0 auto;max-height:42%;overflow:auto;font-size:clamp(1rem,2.4vmin,1.35rem);line-height:1.5;white-space:pre-line;text-align:center}
 .ztxt p{margin:0}
 .zmedia:empty,.ztxt:empty{display:none}
@@ -122,9 +121,8 @@ header p{margin:.15rem 0 0;font-size:.95rem}header p:empty{display:none}
 
 <script>
 /* ============ RÉGLAGES ============
-   Tout le contenu (textes, photos, vidéo du jour 13) vient du dossier ci-dessous. */
+   Tout le contenu (textes et photos) vient du dossier ci-dessous. */
 const DOSSIER = "contenu/";
-const VIDEO_JOURS = [13];   /* seuls ces jours peuvent avoir une vidéo (jour-13.mp4) */
 
 /* Espacement : PAS = largeur d'une colonne (= --cw du CSS). Chaque case se place librement dans une marge de jeu (SX, SY) :
    elle reste dans sa propre zone, donc deux cases ne peuvent jamais se chevaucher. BANDE = largeur (px) de volet visible une fois ouvert :
@@ -162,18 +160,13 @@ try { ouverts = JSON.parse(localStorage.getItem('avent-ouverts') || '[]'); } cat
 
 const h = (tag, txt) => { const e = document.createElement(tag); e.textContent = txt; return e; };
 
-const EXT = { img: ['jpg', 'jpeg', 'png', 'webp', 'gif'], vid: ['mp4', 'webm'] };
+const EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif'];   /* formats de photo cherchés : contenu/jour-01.jpg, .png... */
 
-/* ap = aperçu dans la case (vidéo muette sans contrôles, clic = zoom) */
-function media(box, tag, base, exts, ap) {
-  const m = document.createElement(tag); let i = 0;
-  const apv = ap && tag === 'video';
-  if (tag === 'video') { m.playsInline = true; m.muted = !!ap; }
-  if (tag !== 'img') m.controls = !apv;
-  m.preload = 'metadata';
-  const url = k => base + exts[k] + (apv ? '#t=0.1' : '');
-  m.onerror = () => { if (++i < exts.length) m.src = url(i); else m.remove(); };
-  m.src = url(0);
+function photo(box, base) {
+  const m = document.createElement('img'); let i = 0;
+  m.alt = '';
+  m.onerror = () => { if (++i < EXT.length) m.src = base + EXT[i]; else m.remove(); };
+  m.src = base + EXT[0];
   box.append(m);
 }
 
@@ -194,8 +187,7 @@ const baseJour = n => DOSSIER + 'jour-' + String(n).padStart(2, '0') + '.';
 /* Aperçu dans la case : média + début du texte, visibles ensemble */
 function remplir(c, n) {
   const box = c.querySelector('.inside'), base = baseJour(n);
-  media(box, 'img', base, EXT.img, 1);
-  if (VIDEO_JOURS.includes(n)) media(box, 'video', base, EXT.vid, 1);
+  photo(box, base);
   texte(box, n);
 }
 
@@ -203,7 +195,7 @@ function remplir(c, n) {
 function zoomer(c, n) {
   const md = document.createElement('div'), tx = document.createElement('div'), base = baseJour(n);
   md.className = 'zmedia'; tx.className = 'ztxt';
-  media(md, 'img', base, EXT.img); if (VIDEO_JOURS.includes(n)) media(md, 'video', base, EXT.vid);
+  photo(md, base);
   texte(tx, n);
   $('zbox').className = 'zbox ' + ([...c.classList].find(x => /^t\d$/.test(x)) || '');
   $('zn').textContent = n;
